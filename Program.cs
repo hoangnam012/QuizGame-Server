@@ -293,7 +293,7 @@ namespace GameServer
                             row.Cells[1].Value = user;
                             Log($"[LOGIN] {user} ({ip}) online.");
 
-                            SendToClient(stream, "LOGIN_SUCCESS"); 
+                            SendToClient(stream, "LOGIN_SUCCESS");
                             Log($"[SERVER -> {user}] Đã phản hồi: LOGIN_SUCCESS");
                         }
 
@@ -303,11 +303,11 @@ namespace GameServer
                         {
                             string[] parts = msg.Split(':');
 
-                            if (parts.Length == 4)
+                            // Đổi từ 4 thành 3 vì đã bỏ chọn Lớp, chỉ còn: CREATE_ROOM : MãPhòng : ChuyênĐề
+                            if (parts.Length == 3)
                             {
-                                string roomCode = parts[1];
-                                string className = parts[2];
-                                string subject = parts[3];
+                                string roomCode = parts[1].Trim();
+                                string subject = parts[2].Trim(); // Đây là tên chuyên đề (PhanSo, HonSo,...)
 
                                 if (_roomManager.ContainsKey(roomCode))
                                 {
@@ -321,18 +321,17 @@ namespace GameServer
                                     Room newRoom = new Room
                                     {
                                         RoomCode = roomCode,
-                                        ClassName = className,
+                                        ClassName = "ToanHoc", // Gán mặc định hoặc bỏ qua biến này nếu không xài
                                         Subject = subject,
                                         HostIP = ip
                                     };
 
-                                    newRoom.Players.Add(hostName); 
+                                    newRoom.Players.Add(hostName);
                                     _roomManager.Add(roomCode, newRoom);
-                                    // ====================================================
 
                                     SendToClient(stream, "CREATE_SUCCESS");
                                     row.Cells[6].Value = $"Đang Host phòng: {roomCode}";
-                                    Log($"[ROOM] Tạo phòng thành công! Mã: {roomCode} | Host: {hostName}");
+                                    Log($"[ROOM] Tạo phòng thành công! Mã: {roomCode} | Chuyên đề: {subject} | Host: {hostName}");
 
                                     string initialPlayerList = string.Join(",", _roomManager[roomCode].Players);
                                     SendToClient(stream, $"LOBBY_UPDATE:{initialPlayerList}");
@@ -445,6 +444,45 @@ namespace GameServer
                                 }
                             }
                         }
+                        else if (msg == "GET_ONLINE_USERS")
+                        {
+                            // Lấy tên tất cả các user đang online trong bảng dgvClients hoặc danh sách quản lý client
+                            List<string> onlineUserNames = new List<string>();
+                            foreach (DataGridViewRow r in dgvClients.Rows)
+                            {
+                                if (r.Cells[5].Value?.ToString() == "Online" && r.Cells[1].Value != null)
+                                {
+                                    onlineUserNames.Add(r.Cells[1].Value.ToString());
+                                }
+                            }
+
+                            string listUsers = string.Join(",", onlineUserNames);
+                            SendToClient(stream, $"ONLINE_LIST:{listUsers}");
+                            Log($"[LOBBY] Đã gửi danh sách người chơi online cho {ip}");
+                        }
+                        else if (msg.StartsWith("INVITE:"))
+                        {
+                            // Cấu trúc gói tin: INVITE:NgườiGửi:NgườiNhận
+                            string[] parts = msg.Split(':');
+                            if (parts.Length >= 3)
+                            {
+                                string sender = parts[1].Trim();
+                                string receiver = parts[2].Trim();
+
+                                // Tìm xem người nhận đang ở dòng nào trong dgvClients để lấy stream hoặc IP gửi tin tới
+                                // (Hoặc tùy theo cách quản lý connection client của ông, ví dụ duyệt qua các client đang kết nối)
+                                Log($"[INVITE] {sender} đã gửi lời mời thách đấu tới {receiver}");
+
+                                // Gợi ý logic chuyển tiếp thông điệp tới người nhận nếu ông lưu Dictionary<string, NetworkStream> clientStreams:
+                                /*
+                                if (clientStreams.ContainsKey(receiver))
+                                {
+                                    SendToClient(clientStreams[receiver], $"YOU_ARE_INVITED_BY:{sender}");
+                                }
+                                */
+                            }
+                        }
+
                         break;
                     }
                 }
@@ -528,7 +566,7 @@ namespace GameServer
 
                         await Task.Delay(5000);
                     }
-                } 
+                }
 
                 BroadcastToRoom(roomCode, "GAME_OVER");
                 Log($"[GAME] Phòng {roomCode} đã kết thúc ván chơi!");
@@ -545,7 +583,7 @@ namespace GameServer
             {
                 if (dgvClients.Rows[i].Cells[2].Value.ToString() == ip && dgvClients.Rows[i].Cells[5].Value.ToString() == "Online")
                 {
-                    dgvClients.Rows[i].Cells[4].Value = timeOut; 
+                    dgvClients.Rows[i].Cells[4].Value = timeOut;
                     dgvClients.Rows[i].Cells[5].Value = "Offline";
                     dgvClients.Rows[i].Cells[6].Value = "Đã ngắt kết nối";
                     dgvClients.Rows[i].DefaultCellStyle.ForeColor = Color.DimGray;
