@@ -18,6 +18,7 @@ namespace GameServer
         public string CurrentAnswer { get; set; } = "";   
         public DateTime QuestionStartTime { get; set; }       // Lưu mốc thời gian bắt đầu câu hỏi
         public bool IsAcceptingAnswers { get; set; } = false;
+        public int QuestionTimeSeconds { get; set; } = 10;
 
         
     }
