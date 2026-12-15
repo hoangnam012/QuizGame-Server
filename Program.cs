@@ -566,6 +566,10 @@ namespace GameServer
                                     string acceptedPacket = $"INVITE_ACCEPTED:{invite.Sender}:{invite.Receiver}:{roomCode}";
                                     SendToUser(invite.Sender, acceptedPacket);
                                     SendToUser(invite.Receiver, acceptedPacket);
+                                    if (_roomManager.TryGetValue(roomCode, out Room? acceptedRoom))
+                                    {
+                                        BroadcastToRoom(roomCode, $"LOBBY_UPDATE:{string.Join(",", acceptedRoom.Players)}");
+                                    }
                                     Log($"[INVITE] {invite.Receiver} đã chấp nhận lời mời của {invite.Sender}. Phòng {roomCode}");
                                 }
                             }
