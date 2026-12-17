@@ -324,11 +324,23 @@ namespace GameServer
                         if (msg.StartsWith("LOGIN:"))
                         {
                             string user = msg.Substring(6).Trim();
-                            row.Cells[1].Value = user;
-                            Log($"[LOGIN] {user} ({ip}) online.");
+                            if (string.IsNullOrWhiteSpace(user))
+                            {
+                                SendToClient(stream, "LOGIN_FAIL:INVALID_USERNAME");
+                            }
+                            else if (GetStreamByUsername(user) != null)
+                            {
+                                SendToClient(stream, "LOGIN_FAIL:ALREADY_LOGGED_IN");
+                                Log($"[LOGIN] Từ chối {user} ({ip}) vì tài khoản đang online ở nơi khác.");
+                            }
+                            else
+                            {
+                                row.Cells[1].Value = user;
+                                Log($"[LOGIN] {user} ({ip}) online.");
 
-                            SendToClient(stream, "LOGIN_SUCCESS");
-                            Log($"[SERVER -> {user}] Đã phản hồi: LOGIN_SUCCESS");
+                                SendToClient(stream, "LOGIN_SUCCESS");
+                                Log($"[SERVER -> {user}] Đã phản hồi: LOGIN_SUCCESS");
+                            }
                         }
 
                         // Tạo phòng
@@ -632,10 +644,18 @@ namespace GameServer
 
                                 if (_dbService.LoginTeacher(username, password, out int teacherId, out int avatarIndex, out string error))
                                 {
-                                    row.Cells[1].Value = username;
-                                    row.Cells[6].Value = "Giáo viên";
-                                    SendToClient(stream, $"TEACHER_LOGIN_SUCCESS:{teacherId}:{username}:{avatarIndex}");
-                                    Log($"[TEACHER] Giáo viên {username} (ID={teacherId}, Avatar={avatarIndex}) đã đăng nhập.");
+                                    if (GetStreamByUsername(username) != null)
+                                    {
+                                        SendToClient(stream, "TEACHER_LOGIN_FAIL:ALREADY_LOGGED_IN");
+                                        Log($"[TEACHER] Từ chối đăng nhập {username} ({ip}) vì tài khoản đang online ở nơi khác.");
+                                    }
+                                    else
+                                    {
+                                        row.Cells[1].Value = username;
+                                        row.Cells[6].Value = "Giáo viên";
+                                        SendToClient(stream, $"TEACHER_LOGIN_SUCCESS:{teacherId}:{username}:{avatarIndex}");
+                                        Log($"[TEACHER] Giáo viên {username} (ID={teacherId}, Avatar={avatarIndex}) đã đăng nhập.");
+                                    }
                                 }
                                 else
                                 {
